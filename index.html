@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureAuth OS — Authentication Module</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@300;400;500;600&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="scanline"></div>
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-mark">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+          <path d="M14 2L24 7V14C24 19.5 19.5 24.2 14 26C8.5 24.2 4 19.5 4 14V7L14 2Z" stroke="var(--accent)" stroke-width="1.5" fill="none"/>
+          <path d="M14 8V16M10 12H18" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">SecureAuth</div>
+        <div class="brand-sub">OS Module v2.4.1</div>
+      </div>
+    </div>
+
+    <div class="sidebar-status">
+      <div class="status-pill active">
+        <span class="status-dot"></span>
+        <span>KERNEL ACTIVE</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Monitor</div>
+      <a class="nav-item active" data-view="overview" onclick="switchView('overview', this)">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="1" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.2"/></svg>
+        Overview
+      </a>
+      <a class="nav-item" data-view="threats" onclick="switchView('threats', this)">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2L14 5V8.5C14 11.5 11.3 14.1 8 15C4.7 14.1 2 11.5 2 8.5V5L8 2Z" stroke="currentColor" stroke-width="1.2"/><path d="M8 6V9M8 10.5V11" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Threat Detection
+        <span class="nav-badge">3</span>
+      </a>
+      <a class="nav-item" data-view="audit" onclick="switchView('audit', this)">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3h10v10H3z" stroke="currentColor" stroke-width="1.2" rx="1"/><path d="M5 6h6M5 8h4M5 10h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Audit Log
+      </a>
+
+      <div class="nav-section-label" style="margin-top:20px">Configure</div>
+      <a class="nav-item" data-view="mfa" onclick="switchView('mfa', this)">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="4" y="7" width="8" height="7" rx="1" stroke="currentColor" stroke-width="1.2"/><path d="M6 7V5a2 2 0 014 0v2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        MFA Factors
+      </a>
+      <a class="nav-item" data-view="os" onclick="switchView('os', this)">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="2" width="14" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M5 14h6M8 12v2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        OS Integration
+      </a>
+      <a class="nav-item" data-view="crypto" onclick="switchView('crypto', this)">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1L13 4V8C13 11 10.8 13.6 8 14.5C5.2 13.6 3 11 3 8V4L8 1Z" stroke="currentColor" stroke-width="1.2"/></svg>
+        Cryptography
+      </a>
+      <a class="nav-item" data-view="policy" onclick="switchView('policy', this)">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2"/><path d="M8 5v3l2 2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        Session Policy
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="uptime-box">
+        <div class="uptime-label">Uptime</div>
+        <div class="uptime-value" id="uptime">--:--:--</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-title" id="view-title">System Overview</div>
+      <div class="topbar-actions">
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4" stroke="currentColor" stroke-width="1.2"/><path d="M9.5 9.5L12 12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          <input type="text" placeholder="Search events..." id="global-search" oninput="globalSearch(this.value)">
+        </div>
+        <button class="btn-outline" onclick="exportReport()">Export Report</button>
+        <button class="btn-primary" onclick="runScan()">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v4M6 7v4M1 6h4M7 6h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Run Scan
+        </button>
+      </div>
+    </header>
+
+    <!-- Views -->
+    <div class="content">
+
+      <!-- OVERVIEW VIEW -->
+      <div id="view-overview" class="view active">
+
+        <!-- Metric cards -->
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div class="metric-icon blue">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 2L16 5.5V10C16 13.5 12.9 16.6 9 18C5.1 16.6 2 13.5 2 10V5.5L9 2Z" stroke="currentColor" stroke-width="1.3"/></svg>
+            </div>
+            <div class="metric-content">
+              <div class="metric-label">Auth Attempts (24h)</div>
+              <div class="metric-value counter" data-target="14382">0</div>
+              <div class="metric-delta up">+3.2% vs yesterday</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon green">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3 9l4 4 8-8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="metric-content">
+              <div class="metric-label">MFA Success Rate</div>
+              <div class="metric-value"><span class="counter" data-target="991" data-divisor="10">0</span>%</div>
+              <div class="metric-delta up">↑ 0.4pp this week</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon red">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 6v4M9 12v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3.5 15.5h11L9 3 3.5 15.5z" stroke="currentColor" stroke-width="1.3"/></svg>
+            </div>
+            <div class="metric-content">
+              <div class="metric-label">Threats Blocked</div>
+              <div class="metric-value red-val counter" data-target="47">0</div>
+              <div class="metric-delta neutral">12 overflow · 35 brute-force</div>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon amber">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M9 6v3.5l2.5 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            </div>
+            <div class="metric-content">
+              <div class="metric-label">Avg Auth Latency</div>
+              <div class="metric-value">142<span style="font-size:14px;opacity:.5"> ms</span></div>
+              <div class="metric-delta up">Within SLA (500ms)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Auth pipeline + sparkline row -->
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Authentication Pipeline</div>
+              <span class="tag green">Operational</span>
+            </div>
+            <div class="pipeline">
+              <div class="pipe-step" data-tip="Sanitizes and validates raw credential input. Checks for null bytes, oversized buffers.">
+                <div class="pipe-icon blue">1</div>
+                <div class="pipe-label">Credential Intake</div>
+                <div class="pipe-sub">Buffer guard active</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step" data-tip="Verifies integrity of libpam.so and auth chain against known-good hashes.">
+                <div class="pipe-icon gray">2</div>
+                <div class="pipe-label">Integrity Check</div>
+                <div class="pipe-sub">Trapdoor scan</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step" data-tip="Password hashed with Argon2id (m=65536, t=3, p=4). Salt: 128-bit CSPRNG.">
+                <div class="pipe-icon gray">3</div>
+                <div class="pipe-label">Hash & Salt</div>
+                <div class="pipe-sub">Argon2id</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step" data-tip="Issues TOTP/FIDO2/biometric challenge. Max 3 attempts before lockout.">
+                <div class="pipe-icon gray">4</div>
+                <div class="pipe-label">MFA Challenge</div>
+                <div class="pipe-sub">Max 3 retries</div>
+              </div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-step" data-tip="Issues ChaCha20-encrypted session token. Bound to IP+UA fingerprint.">
+                <div class="pipe-icon green">5</div>
+                <div class="pipe-label">Session Token</div>
+                <div class="pipe-sub">ChaCha20</div>
+              </div>
+            </div>
+            <div class="pipe-tooltip" id="pipe-tooltip"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Auth Volume (12h)</div>
+              <span class="tag blue">Live</span>
+            </div>
+            <div class="sparkline-container">
+              <canvas id="sparkChart" height="120"></canvas>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-dot blue"></span><span>Successful</span>
+              <span class="legend-dot red" style="margin-left:16px"></span><span>Failed/Blocked</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vulnerability shield bars -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Vulnerability Shield Status</div>
+            <button class="btn-outline small" onclick="switchView('threats', document.querySelector('[data-view=threats]'))">View threats</button>
+          </div>
+          <div class="shield-bars">
+            <div class="shield-row">
+              <div class="shield-label">Buffer Overflow Protection</div>
+              <div class="shield-track"><div class="shield-fill blue" style="--w:94%"></div></div>
+              <div class="shield-pct">94%</div>
+              <span class="tag blue small">Active</span>
+            </div>
+            <div class="shield-row">
+              <div class="shield-label">Stack Canary Guard</div>
+              <div class="shield-track"><div class="shield-fill green" style="--w:100%"></div></div>
+              <div class="shield-pct">100%</div>
+              <span class="tag green small">Full</span>
+            </div>
+            <div class="shield-row">
+              <div class="shield-label">ASLR Coverage</div>
+              <div class="shield-track"><div class="shield-fill green" style="--w:100%"></div></div>
+              <div class="shield-pct">100%</div>
+              <span class="tag green small">Full</span>
+            </div>
+            <div class="shield-row">
+              <div class="shield-label">Trapdoor Detection</div>
+              <div class="shield-track"><div class="shield-fill amber" style="--w:88%"></div></div>
+              <div class="shield-pct">88%</div>
+              <span class="tag amber small">Scanning</span>
+            </div>
+            <div class="shield-row">
+              <div class="shield-label">Replay Attack Prevention</div>
+              <div class="shield-track"><div class="shield-fill green" style="--w:100%"></div></div>
+              <div class="shield-pct">100%</div>
+              <span class="tag green small">Full</span>
+            </div>
+            <div class="shield-row">
+              <div class="shield-label">Brute-Force Rate Limiting</div>
+              <div class="shield-track"><div class="shield-fill blue" style="--w:97%"></div></div>
+              <div class="shield-pct">97%</div>
+              <span class="tag blue small">Active</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- THREATS VIEW -->
+      <div id="view-threats" class="view">
+        <div class="three-col">
+          <div class="card span-2">
+            <div class="card-header">
+              <div class="card-title">Active Threat Monitor</div>
+              <div style="display:flex;gap:8px">
+                <select class="select-input" id="threat-filter" onchange="filterThreats(this.value)">
+                  <option value="all">All types</option>
+                  <option value="overflow">Buffer overflow</option>
+                  <option value="brute">Brute force</option>
+                  <option value="trapdoor">Trapdoor</option>
+                  <option value="replay">Replay</option>
+                </select>
+                <button class="btn-outline small" onclick="clearThreats()">Clear all</button>
+              </div>
+            </div>
+            <table class="data-table" id="threat-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Type</th>
+                  <th>Source</th>
+                  <th>Target</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="threat-tbody"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Threat Summary</div></div>
+            <div class="threat-summary" id="threat-summary"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <div class="card-header">
+            <div class="card-title">Attack Pattern Analysis</div>
+          </div>
+          <div class="attack-pattern-grid" id="attack-grid"></div>
+        </div>
+      </div>
+
+      <!-- AUDIT VIEW -->
+      <div id="view-audit" class="view">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Security Audit Log</div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input type="text" class="select-input" placeholder="Filter logs..." id="log-filter" oninput="filterLogs(this.value)" style="width:180px">
+              <select class="select-input" id="log-level" onchange="filterLogsByLevel(this.value)">
+                <option value="all">All levels</option>
+                <option value="success">Success</option>
+                <option value="warning">Warning</option>
+                <option value="error">Error</option>
+                <option value="info">Info</option>
+              </select>
+              <button class="btn-outline small" onclick="exportLogs()">Export CSV</button>
+            </div>
+          </div>
+          <div class="log-container" id="audit-log-container"></div>
+        </div>
+      </div>
+
+      <!-- MFA VIEW -->
+      <div id="view-mfa" class="view">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><div class="card-title">MFA Factor Configuration</div></div>
+            <div class="mfa-factors" id="mfa-factors"></div>
+          </div>
+          <div class="card" id="mfa-detail-card">
+            <div class="card-header"><div class="card-title">Factor Details</div></div>
+            <div id="mfa-detail-content">
+              <div class="empty-state">Select a factor to view details</div>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-header">
+            <div class="card-title">MFA Distribution (30d)</div>
+          </div>
+          <div class="mfa-bars" id="mfa-bars"></div>
+        </div>
+      </div>
+
+      <!-- OS INTEGRATION VIEW -->
+      <div id="view-os" class="view">
+        <div class="os-tabs" id="os-tabs">
+          <button class="os-tab active" data-os="linux" onclick="selectOS('linux', this)">Linux (PAM)</button>
+          <button class="os-tab" data-os="macos" onclick="selectOS('macos', this)">macOS (SecItem)</button>
+          <button class="os-tab" data-os="windows" onclick="selectOS('windows', this)">Windows (LSASS)</button>
+          <button class="os-tab" data-os="bsd" onclick="selectOS('bsd', this)">BSD (pam_krb5)</button>
+        </div>
+        <div class="two-col" style="margin-top:16px">
+          <div class="card">
+            <div class="card-header"><div class="card-title" id="os-card-title">Linux Integration</div></div>
+            <table class="data-table" id="os-table">
+              <thead><tr><th>Component</th><th>Version</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="os-tbody"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Module Toggles</div></div>
+            <div class="toggle-list" id="os-toggles"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-header"><div class="card-title">Integration Code Snippet</div></div>
+          <pre class="code-block" id="os-code"></pre>
+        </div>
+      </div>
+
+      <!-- CRYPTO VIEW -->
+      <div id="view-crypto" class="view">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Algorithm Registry</div></div>
+            <table class="data-table">
+              <thead><tr><th>Component</th><th>Algorithm</th><th>Key size</th><th>Standard</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Password hash</td><td><code>Argon2id</code></td><td>256-bit output</td><td>RFC 9106</td><td><span class="tag green">Current</span></td></tr>
+                <tr><td>Session token</td><td><code>ChaCha20-Poly1305</code></td><td>256-bit key</td><td>RFC 8439</td><td><span class="tag green">Current</span></td></tr>
+                <tr><td>Transport</td><td><code>TLS 1.3</code></td><td>—</td><td>RFC 8446</td><td><span class="tag green">Current</span></td></tr>
+                <tr><td>TOTP HMAC</td><td><code>HMAC-SHA-256</code></td><td>256-bit</td><td>RFC 6238</td><td><span class="tag green">Current</span></td></tr>
+                <tr><td>Key exchange</td><td><code>X25519</code></td><td>255-bit</td><td>RFC 7748</td><td><span class="tag green">Current</span></td></tr>
+                <tr><td>Signing</td><td><code>Ed25519</code></td><td>256-bit</td><td>RFC 8037</td><td><span class="tag green">Current</span></td></tr>
+                <tr><td>Legacy DES</td><td><code>3DES</code></td><td>168-bit</td><td>NIST SP 800-67</td><td><span class="tag red">Disabled</span></td></tr>
+                <tr><td>Legacy hash</td><td><code>MD5</code></td><td>128-bit</td><td>RFC 1321</td><td><span class="tag red">Disabled</span></td></tr>
+                <tr><td>Legacy hash</td><td><code>SHA-1</code></td><td>160-bit</td><td>FIPS 180-4</td><td><span class="tag amber">Deprecated</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Key Rotation Schedule</div></div>
+            <div class="rotation-list">
+              <div class="rotation-item">
+                <div class="rotation-icon green"></div>
+                <div class="rotation-info">
+                  <div class="rotation-name">Session signing key</div>
+                  <div class="rotation-sub">Rotated every 24h · Last: 3h ago</div>
+                </div>
+                <button class="btn-outline small" onclick="rotateKey('session')">Rotate now</button>
+              </div>
+              <div class="rotation-item">
+                <div class="rotation-icon green"></div>
+                <div class="rotation-info">
+                  <div class="rotation-name">TLS certificate</div>
+                  <div class="rotation-sub">Expires in 47 days · Auto-renew on</div>
+                </div>
+                <button class="btn-outline small" onclick="rotateKey('tls')">Renew</button>
+              </div>
+              <div class="rotation-item">
+                <div class="rotation-icon amber"></div>
+                <div class="rotation-info">
+                  <div class="rotation-name">TOTP secret seed</div>
+                  <div class="rotation-sub">Per-user · 128-bit CSPRNG</div>
+                </div>
+                <button class="btn-outline small" onclick="rotateKey('totp')">Re-enroll</button>
+              </div>
+              <div class="rotation-item">
+                <div class="rotation-icon green"></div>
+                <div class="rotation-info">
+                  <div class="rotation-name">Database encryption key</div>
+                  <div class="rotation-sub">Rotated every 90d · Last: 12d ago</div>
+                </div>
+                <button class="btn-outline small" onclick="rotateKey('db')">Rotate now</button>
+              </div>
+            </div>
+
+            <div class="card-header" style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px">
+              <div class="card-title">Entropy Source</div>
+            </div>
+            <div class="entropy-meter">
+              <div class="entropy-label">System entropy pool</div>
+              <div class="entropy-track"><div class="entropy-fill" id="entropy-fill"></div></div>
+              <div class="entropy-val" id="entropy-val">--</div>
+            </div>
+            <div class="entropy-source">
+              <span class="tag blue small">RDRAND</span>
+              <span class="tag green small">/dev/urandom</span>
+              <span class="tag gray small">Jitter entropy</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- POLICY VIEW -->
+      <div id="view-policy" class="view">
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Session Policy</div></div>
+            <div class="policy-form" id="policy-form"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Lockout Policy</div></div>
+            <div class="lockout-sim">
+              <div class="sim-label">Simulate login attempts</div>
+              <div class="sim-row">
+                <button class="btn-outline" onclick="simLogin(false)">Failed attempt</button>
+                <button class="btn-primary" onclick="simLogin(true)">Successful login</button>
+                <button class="btn-outline" onclick="resetSim()">Reset</button>
+              </div>
+              <div class="attempt-dots" id="attempt-dots"></div>
+              <div class="lockout-status" id="lockout-status">0 / 5 attempts</div>
+              <div class="lockout-msg" id="lockout-msg"></div>
+            </div>
+            <div class="card-header" style="margin-top:20px;border-top:1px solid var(--border);padding-top:16px">
+              <div class="card-title">Active Sessions</div>
+            </div>
+            <table class="data-table" id="session-table">
+              <thead><tr><th>User</th><th>IP</th><th>MFA</th><th>Started</th><th>Action</th></tr></thead>
+              <tbody id="session-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- Notification toast -->
+<div class="toast-container" id="toast-container"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
